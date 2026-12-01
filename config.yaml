@@ -24,7 +24,8 @@ units:
   puck_height: 6.6
   puck_post_height: 2.6
   puck_post_length: 2.4
-  puck_hole_diam: mounting_hole_diameter
+  # splitkb says 2.3-2.8mm and recommends 2.5 (https://github.com/splitkb/tenting_puck)
+  puck_hole_diam: 2.4
   case_thickness: 1
   case_wall_height: 8
   case_wall_thickness: 2
@@ -195,7 +196,9 @@ points:
         shift: [-kx/2 - 2, ky/2 + 2]
       columns: { x: }
       rows: { y: }
-
+  mirror:
+    ref: mcu_x_y        # x-coordinate of the mirror axis (0 = centerline)
+    distance: 50    # gap between the two halves
 outlines:
   keys:
     - what: rectangle
@@ -226,7 +229,7 @@ outlines:
   _case_mounting_holes:
     - what: circle
       radius: mounting_hole_case_outer_diameter/2
-      where: mount
+      where: [[ -/^mirror_.*/, mount ]]
     - what: circle
       radius: mounting_hole_case_inner_diameter/2
       where: mount
@@ -304,6 +307,47 @@ outlines:
           shift: [mcu_w/2, mcu_h/2]
   switch_plate:
     [board_left_poly, -_switch_cutouts, -_plate_cut_left_poly, -_mounting_holes]
+
+  board_right_poly:
+    - what: polygon
+      points:
+        - ref: mirror_matrix_pinky_top
+          shift: [-kx/2, ky/2]
+        - ref: mirror_matrix_ring_top
+          shift: [-kx/2, ky/2]
+        - ref: mirror_matrix_middle_top
+          shift: [-kx/2, ky/2]
+        - ref: mirror_matrix_middle_top
+          shift: [kx/2, ky/2]
+        - ref: mirror_matrix_index_top
+          shift: [kx/2, ky/2]
+        - ref: mirror_matrix_inner_top
+          shift: [kx/2, ky/2]
+        - ref: mirror_mcu_x_y
+          shift: [-mcu_w/2, mcu_h/2]
+        - ref: mirror_mcu_x_y
+          shift: [mcu_w/2, mcu_h/2]
+        - ref: mirror_mcu_x_y
+          shift: [mcu_w/2, -mcu_h/2 - trrs_h - 5]
+        - ref: mirror_thumbs_outer_cluster
+          shift: [kx/2, ky/2]
+        - ref: mirror_thumbs_outer_cluster
+          shift: [kx/2, -ky/2]
+        - ref: mirror_thumbs_home_cluster
+          shift: [kx/2, -ky/2]
+        - ref: mirror_thumbs_inner_cluster
+          shift: [kx/2, -ky/2]
+        - ref: mirror_thumbs_inner_cluster
+          shift: [-kx/2, -ky/2]
+        - ref: mirror_matrix_pinky_bottom
+          shift: [kx/2, -ky/2]
+        - ref: mirror_matrix_pinky_bottom
+          shift: [-kx/2, -ky/2]
+    - what: outline
+      name: board_right_poly
+      fillet: 2
+
+
   # Debug outlines
   _debug:
     - name: board_left_poly
@@ -339,6 +383,7 @@ pcbs:
       switch:
         what: ceoloide/switch_choc_v1_v2 #choc
         where: [[-/^mirror_.*/, switch, -switch_reversed]]
+        asym: source
         adjust:
           rotate: 180
         params:
@@ -386,6 +431,77 @@ pcbs:
       test_mount_point:
         what: mounting_hole_plated
         where: reset_x_y
+        params.drill: 1
+      ground_pour:
+        what: ceoloide/utility_filled_zone
+        params:
+          net: GND
+          side: F&B
+      mounting:
+        what: mounting_hole_plated
+        where: [[-/^mirror_.*/, mount]]
+        params.drill: mounting_spacer_diameter
+      puck_mounting:
+        what: mounting_hole_plated
+        where: [[-/^mirror_.*/, puck_hole]]
+        params.drill: puck_hole_diam
+
+  right_board:
+    template: kicad8
+    outlines:
+      main:
+        outline: board_right_poly
+    footprints:
+      switch:
+        what: ceoloide/switch_choc_v1_v2 #choc
+        where: [[/^mirror_.*/, switch_reversed]]
+        adjust:
+          rotate: 180
+        params:
+          from: "{{key_net}}"
+          to: GND
+          hotswap: true
+          include_keycap: true
+          choc_v2_support: false
+      switch_reversed:
+        what: ceoloide/switch_choc_v1_v2 #choc
+        where: [[/^mirror_.*/, switch, -switch_reversed]]
+        params:
+          from: "{{key_net}}"
+          to: GND
+          hotswap: true
+          include_keycap: true
+          choc_v2_support: false
+          #keycaps: true
+      promicro:
+        #what: promicro_custom
+        what: ceoloide/mcu_supermini_nrf52840
+        where:
+          ref: mirror_mcu_x_y #mcu_pt_c_r
+          #rotate: -90
+        params:
+          reverse_mount: true
+          only_required_jumpers: true
+        #  orientation: down
+      trrs:
+        what: ceoloide/trrs_pj320a
+        where:
+          ref: mirror_trrs_x_y
+          shift: [trrs_w/2, 0]
+          rotate: -90
+        #params:
+        #  A: VCC
+        #  B: DATA
+        #  C: GND
+        #  D: ''
+      reset:
+        what: ceoloide/reset_switch_tht_top
+        where:
+          ref: mirror_reset_x_y 
+          rotate: -90
+      test_mount_point:
+        what: mounting_hole_plated
+        where: mirror_reset_x_y
         params.drill: 1
       zone_front:
         what: zone
