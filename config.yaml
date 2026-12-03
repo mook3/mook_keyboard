@@ -38,10 +38,10 @@ units:
 points:
   zones:
     matrix:
-      key.tags: switch
+      key.tags: {switch: true, flip_left: true, flip_right: true}
       columns:
         pinky:
-          key.tags: [switch, switch_reversed]
+          key.tags: {flip_left: $unset}
           rows:
             bottom:
               key_net: P1 
@@ -55,6 +55,7 @@ points:
             bottom:
               key_net: R1
             home:
+              tags: {flip_right: $unset}
               key_net: R2
             top:
               key_net: R3
@@ -66,6 +67,7 @@ points:
             home:
               key_net: M2
             top:
+              tags: {flip_right: $unset}
               key_net: M3
         index:
           key.stagger: index_stagger
@@ -84,12 +86,13 @@ points:
             home:
               key_net: X2
             top:
+              tags: {flip_right: $unset}
               key_net: X3
       # Fix placement on KiCAD sheet.
       anchor:
         shift: [50, -100]
     thumbs:
-      key.tags: [switch, thumb]
+      key.tags: {switch: true, thumb: true, flip_left: true, flip_right: true}
       anchor:
         ref:
           ref: matrix_inner_bottom
@@ -108,6 +111,7 @@ points:
             key_net: T2
         outer:
           key:
+            tags: {flip_right: $unset}
             # hinge at bottom-left corner of key
             origin: [-kx/2, -ky/2]
             splay: -8
@@ -191,7 +195,7 @@ points:
         tags: mount
       anchor:
         ref: thumbs_outer_cluster
-        shift: [-kx/2 - 2, ky/2 + 2]
+        shift: [-kx/2 - 1, ky/2]
       columns: { x: }
       rows: { y: }
   mirror:
@@ -202,23 +206,6 @@ outlines:
     - what: rectangle
       where: [switch]
       size: [kx - .01, ky - .01]
-  _thumbs:
-    - what: rectangle
-      where: [thumb]
-      size: [kx, ky]
-  # MCU
-  _mcu:
-    - what: rectangle
-      size: [mcu_w, mcu_h]
-      where: mcu_x_y
-  _reset:
-    - what: rectangle
-      size: [reset_w, reset_h]
-      where: reset_x_y
-  _trrs:
-    - what: rectangle
-      size: [trrs_w, trrs_h]
-      where: trrs_x_y
   # Mounting holes
   _mounting_holes:
     - what: circle
@@ -345,45 +332,50 @@ outlines:
       name: board_right_poly
       fillet: 2
 
-
   # Debug outlines
-  _debug:
+  _debug_unused_thumbs:
+    - what: rectangle
+      where: [thumb]
+      size: [kx, ky]
+  _debug_mcu:
+    - what: rectangle
+      size: [mcu_w, mcu_h]
+      where: mcu_x_y
+  _debug_reset:
+    - what: rectangle
+      size: [reset_w, reset_h]
+      where: reset_x_y
+  _debug_trrs:
+    - what: rectangle
+      size: [trrs_w, trrs_h]
+      where: trrs_x_y
+  debug:
     - name: board_left_poly
     - operation: stack
       name: keys
-  _debug2:
-    - name: _trrs
     - operation: stack
-      name: _debug
-  _debug3:
-    - name: _mcu
+      name:  _debug_trrs
     - operation: stack
-      name: _debug2
-  _debug4:
-    - name: _reset
+      name: _debug_mcu
     - operation: stack
-      name: _debug3
-  _debug5:
-    - name: _puck_holes
+      name:  _debug_reset
     - operation: stack
-      name: _debug4
-  debug:
-    - name: _mounting_holes
+      name: _puck_holes
     - operation: stack
-      name: _debug5
+      name: _mounting_holes
+
 pcbs:
-  board:
+  left:
     template: kicad8
     outlines:
       main:
         outline: board_left_poly
     footprints:
+      # TODO !!!!!!!!!!!!!!!!!!!!!!!!!!!!!! I'm not sure I have stuff setup right for the MCU to be on top and switches on bottom
       switch: &choc_switch
-        what: ceoloide/switch_choc_v1_v2 #choc
-        where: [[-/^mirror_.*/, switch, -switch_reversed]]
+        what: ceoloide/switch_choc_v1_v2
+        where: [[-/^mirror_.*/, switch, -flip_left]]
         asym: source
-        adjust:
-          rotate: 180
         params:
           from: "{{key_net}}"
           to: GND
@@ -392,10 +384,10 @@ pcbs:
           include_keycap: true
           keycap_width: kx
           keycap_height: ky
-      switch_reversed:
+      switch_flipped:
         <<: *choc_switch
-        adjust: {rotate: 0}
-        where: [[-/^mirror_.*/, switch_reversed]]
+        adjust: {rotate: 180}
+        where: [[-/^mirror_.*/, switch, flip_left]]
       mcu:
         what: mcu_elite_c_helios
         where:
@@ -430,7 +422,7 @@ pcbs:
           ref: trrs_x_y
           shift: [trrs_w/2, 0]
           rotate: -90
-        params:
+        params: &trrs_params
           SL: GND
           TP: VCC # claude says to use RAW with Helios MCU but idk
           R2: TRRS_DATA
@@ -439,11 +431,7 @@ pcbs:
         where:
           ref: reset_x_y 
           rotate: -90
-      test_mount_point:
-        what: mounting_hole_plated
-        where: reset_x_y
-        params.drill: 1
-      ground_pour:
+      ground_pour: &ground_pour
         what: ceoloide/utility_filled_zone
         params:
           net: GND
@@ -457,83 +445,61 @@ pcbs:
         where: [[-/^mirror_.*/, puck_hole]]
         params.drill: puck_hole_diam
 
-  right_board:
+  right:
     template: kicad8
     outlines:
       main:
         outline: board_right_poly
     footprints:
       switch:
-        what: ceoloide/switch_choc_v1_v2 #choc
-        where: [[/^mirror_.*/, switch_reversed]]
-        adjust:
-          rotate: 180
-        params:
-          from: "{{key_net}}"
-          to: GND
-          hotswap: true
-          include_keycap: true
-          choc_v2_support: false
+        <<: *choc_switch
+        where: [[/^mirror_.*/, switch, -flip_right]]
       switch_reversed:
-        what: ceoloide/switch_choc_v1_v2 #choc
-        where: [[/^mirror_.*/, switch, -switch_reversed]]
-        params:
-          from: "{{key_net}}"
-          to: GND
-          hotswap: true
-          include_keycap: true
-          choc_v2_support: false
-          #keycaps: true
-      promicro:
-        #what: promicro_custom
-        what: ceoloide/mcu_supermini_nrf52840
+        <<: *choc_switch
+        adjust: {rotate: 180}
+        where: [[/^mirror_.*/, switch, flip_right]]
+      mcu:
+        what: mcu_elite_c_helios
         where:
-          ref: mirror_mcu_x_y #mcu_pt_c_r
-          #rotate: -90
+          ref: mirror_mcu_x_y
         params:
           reverse_mount: true
-          only_required_jumpers: true
-        #  orientation: down
+          # TODO these are copied from left, rework these
+          # image-left column, top to bottom
+          GP11: X3
+          GP29: I3
+          GP28: M3
+          GP27: X2
+          GP26: I2
+          GP22: M2
+          GP20: X1
+          GP23: I1
+          GP21: M1
+          # image-right column, top to bottom (crosses under the MCU)
+          GP10: R3
+          GP0:  P3
+          GP1:  R2
+          GP4:  P2
+          GP5:  R1
+          GP6:  P1
+          # bottom row, left to right in the image
+          GP16: T1
+          GP15: T2
+          GP14: T3
+          GP12: TRRS_DATA
       trrs:
         what: ceoloide/trrs_pj320a
         where:
           ref: mirror_trrs_x_y
           shift: [trrs_w/2, 0]
           rotate: -90
-        #params:
-        #  A: VCC
-        #  B: DATA
-        #  C: GND
-        #  D: ''
+        params: *trrs_params
       reset:
         what: ceoloide/reset_switch_tht_top
         where:
           ref: mirror_reset_x_y 
           rotate: -90
-      test_mount_point:
-        what: mounting_hole_plated
-        where: mirror_reset_x_y
-        params.drill: 1
-      zone_front:
-        what: zone
-        where:
-          ref: mirror_matrix_pinky_top
-          shift: [-1kx, 1.2ky]
-        params:
-          net: VCC
-          side: F
-          width: 8.5kx
-          height: 6.5ky
-      zone_back:
-        what: zone
-        where:
-          ref: mirror_matrix_pinky_top
-          shift: [-1kx, 1.2ky]
-        params:
-          net: GND
-          side: B
-          width: 8.5kx
-          height: 6.5ky
+      ground_pour: *ground_pour
       mounting:
         what: mounting_hole_plated
         where: [[/^mirror_.*/, mount]]
