@@ -378,7 +378,7 @@ pcbs:
       main:
         outline: board_left_poly
     footprints:
-      switch:
+      switch: &choc_switch
         what: ceoloide/switch_choc_v1_v2 #choc
         where: [[-/^mirror_.*/, switch, -switch_reversed]]
         asym: source
@@ -393,23 +393,13 @@ pcbs:
           keycap_width: kx
           keycap_height: ky
       switch_reversed:
-        what: ceoloide/switch_choc_v1_v2 #choc
+        <<: *choc_switch
+        adjust: {rotate: 0}
         where: [[-/^mirror_.*/, switch_reversed]]
-        params:
-          from: "{{key_net}}"
-          to: GND
-          hotswap: true
-          choc_v2_support: false
-          include_keycap: true
-          keycap_width: kx
-          keycap_height: ky
       mcu:
-        #what: promicro_custom
-        #what: ceoloide/mcu_supermini_nrf52840
         what: mcu_elite_c_helios
         where:
-          ref: mcu_x_y #mcu_pt_c_r
-          #rotate: -90
+          ref: mcu_x_y
         params:
           reverse_mount: true
           # image-left column, top to bottom
@@ -434,8 +424,6 @@ pcbs:
           GP15: T2
           GP14: T3
           GP12: TRRS_DATA
-        #  only_required_jumpers: true
-        #  orientation: down
       trrs:
         what: ceoloide/trrs_pj320a
         where:
@@ -446,11 +434,6 @@ pcbs:
           SL: GND
           TP: VCC # claude says to use RAW with Helios MCU but idk
           R2: TRRS_DATA
-        #params:
-        #  A: VCC
-        #  B: DATA
-        #  C: GND
-        #  D: ''
       reset:
         what: ceoloide/reset_switch_tht_top
         where:
