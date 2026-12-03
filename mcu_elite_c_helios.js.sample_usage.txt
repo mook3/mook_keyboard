@@ -1,0 +1,14 @@
+# claude generated the helios footprint for me (mapeters) from its kicad footprint. i haven't tested it
+meta:
+  engine: 4.1.0
+pcbs:
+  my_board:
+    template: kicad8
+    footprints:
+      mcu:
+        what: custom/mcu_elite_c_helios   # file in footprints/custom/
+        where: ...
+        params:
+          reverse_mount: true
+          GP2: P2
+          GP3: P3
