@@ -9,8 +9,6 @@ units:
   $default_padding: cy
   kx: cx
   ky: cy
-  px: kx + 2
-  py: ky + 2
   ring_stagger: 13
   middle_stagger: 6.7
   index_stagger: -8.7
@@ -35,8 +33,8 @@ units:
   reset_h: 6
   trrs_w: 12 # footprint size, extra mm for circle end
   trrs_h: 6
-  mcu_w: 18
-  mcu_h: 33
+  mcu_w: 18.9
+  mcu_h: 33.83
 points:
   zones:
     matrix:
@@ -46,47 +44,47 @@ points:
           key.tags: [switch, switch_reversed]
           rows:
             bottom:
-              key_net: P6 
+              key_net: P1 
             home:
-              key_net: P5
+              key_net: P2
             top:
-              key_net: P4
+              key_net: P3
         ring:
           key.stagger: ring_stagger
           rows:
             bottom:
-              key_net: P3
+              key_net: R1
             home:
-              key_net: P2
+              key_net: R2
             top:
-              key_net: P0
+              key_net: R3
         middle:
           key.stagger: middle_stagger
           rows:
             bottom:
-              key_net: P1
+              key_net: M1
             home:
-              key_net: P18
+              key_net: M2
             top:
-              key_net: P15
+              key_net: M3
         index:
           key.stagger: index_stagger
           rows:
             bottom:
-              key_net: P14
+              key_net: I1
             home:
-              key_net: P16
+              key_net: I2
             top:
-              key_net: P10
+              key_net: I3
         inner:
           key.stagger: inner_stagger
           rows:
             bottom:
-              key_net: P19
+              key_net: X1
             home:
-              key_net: P20
+              key_net: X2
             top:
-              key_net: P21
+              key_net: X3
       # Fix placement on KiCAD sheet.
       anchor:
         shift: [50, -100]
@@ -101,19 +99,19 @@ points:
       columns:
         inner:
           key:
-            key_net: P7
+            key_net: T1
         home:
           key:
             # hinge at bottom-left corner of key
             origin: [-kx/2, -ky/2]
             splay: -8
-            key_net: P8
+            key_net: T2
         outer:
           key:
             # hinge at bottom-left corner of key
             origin: [-kx/2, -ky/2]
             splay: -8
-            key_net: P9
+            key_net: T3
       rows: {cluster:}
 
     puck_left:
@@ -166,7 +164,7 @@ points:
     mcu:
       anchor:
         ref: reset_x_y
-        shift: [-reset_w/2 + mcu_w / 2, trrs_h / 2 + mcu_h/2 + .5]
+        shift: [-reset_w/2 + mcu_w / 2, reset_h / 2 + mcu_h/2 + .5]
       columns: {x:}
       rows: {y:}
 
@@ -203,7 +201,7 @@ outlines:
   keys:
     - what: rectangle
       where: [switch]
-      size: [kx-1, ky-1]
+      size: [kx - .01, ky - .01]
   _thumbs:
     - what: rectangle
       where: [thumb]
@@ -280,7 +278,7 @@ outlines:
           shift: [-kx/2, -ky/2]
     - what: outline
       name: board_left_poly
-      fillet: 2
+      fillet: 0
   _case_board_expanded:
     - what: outline
       name: board_left_poly
@@ -390,8 +388,10 @@ pcbs:
           from: "{{key_net}}"
           to: GND
           hotswap: true
-          include_keycap: true
           choc_v2_support: false
+          include_keycap: true
+          keycap_width: kx
+          keycap_height: ky
       switch_reversed:
         what: ceoloide/switch_choc_v1_v2 #choc
         where: [[-/^mirror_.*/, switch_reversed]]
@@ -399,18 +399,42 @@ pcbs:
           from: "{{key_net}}"
           to: GND
           hotswap: true
-          include_keycap: true
           choc_v2_support: false
-          #keycaps: true
-      promicro:
+          include_keycap: true
+          keycap_width: kx
+          keycap_height: ky
+      mcu:
         #what: promicro_custom
-        what: ceoloide/mcu_supermini_nrf52840
+        #what: ceoloide/mcu_supermini_nrf52840
+        what: mcu_elite_c_helios
         where:
           ref: mcu_x_y #mcu_pt_c_r
           #rotate: -90
         params:
           reverse_mount: true
-          only_required_jumpers: true
+          # image-left column, top to bottom
+          GP11: X3
+          GP29: I3
+          GP28: M3
+          GP27: X2
+          GP26: I2
+          GP22: M2
+          GP20: X1
+          GP23: I1
+          GP21: M1
+          # image-right column, top to bottom (crosses under the MCU)
+          GP10: R3
+          GP0:  P3
+          GP1:  R2
+          GP4:  P2
+          GP5:  R1
+          GP6:  P1
+          # bottom row, left to right in the image
+          GP16: T1
+          GP15: T2
+          GP14: T3
+          GP12: TRRS_DATA
+        #  only_required_jumpers: true
         #  orientation: down
       trrs:
         what: ceoloide/trrs_pj320a
@@ -418,6 +442,10 @@ pcbs:
           ref: trrs_x_y
           shift: [trrs_w/2, 0]
           rotate: -90
+        params:
+          SL: GND
+          TP: VCC # claude says to use RAW with Helios MCU but idk
+          R2: TRRS_DATA
         #params:
         #  A: VCC
         #  B: DATA

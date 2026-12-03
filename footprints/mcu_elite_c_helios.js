@@ -5,6 +5,8 @@
 // taken from that footprint. Only the through-hole socket pads are used (no
 // castellated pads, no RGB_5V / USB D+/D- test pads).
 //
+// Geometry (original Helios coordinates below; the footprint is shifted in y
+// by the `center` param so the reference point is centered)
 // Geometry (datasheet view, USB end at the top, MCU facing AWAY from the PCB):
 //   - Left column:   pads 1..13,  x = -7.62, y = -16.51 .. 13.97 (2.54 pitch)
 //   - Bottom row:    pads 14..18, y = 13.97, x = -5.08 .. 5.08  (2.54 pitch)
@@ -32,6 +34,10 @@
 //      show net names as silkscreen labels next to each pad
 //    include_outline: default is true
 //      show the MCU board outline on the silkscreen
+//    center: default is 'outline'
+//      which point sits on the Ergogen reference point. 'outline' centers the
+//      18.4 x 33.33 mm board outline (pads then sit 0.155 mm off-center in y),
+//      'pads' centers the pad grid (y midpoint of the 13-pad columns) instead.
 //    pad_size: default is 1.7, pad_drill: default is 1.0
 //    GP0..GP16, GP20..GP23, GP26..GP29, RAW, GND, RST, VCC:
 //      nets for each pin. Use the same names as the Helios pinout. GP2/GP3
@@ -62,6 +68,7 @@ module.exports = {
     reverse_mount: false,
     include_labels: true,
     include_outline: true,
+    center: 'outline',
     pad_size: 1.7,
     pad_drill: 1.0,
 
@@ -118,6 +125,9 @@ module.exports = {
     // or when the footprint is on the back side, but not both.
     const mirror = (p.side == 'B') !== (p.reverse_mount === true);
     const sx = mirror ? -1 : 1;
+    // Helios outline spans y -17.78..15.55 (center -1.115), pad grid spans
+    // -16.51..13.97 (center -1.27). Shift so the chosen center is at y = 0.
+    const dy = p.center == 'pads' ? 1.27 : 1.115;
     const silk = `${p.side}.SilkS`;
     const fab = `${p.side}.Fab`;
     const crtyd = `${p.side}.CrtYd`;
@@ -186,14 +196,14 @@ module.exports = {
 
     // Pads
     for (const [num, x, y, name] of pads) {
-      out += `    (pad "${num}" thru_hole ${num == 1 ? 'rect' : 'circle'} (at ${sx * x} ${y} ${p.r}) (size ${p.pad_size} ${p.pad_size}) (drill ${p.pad_drill}) (layers "*.Cu" "*.Mask") ${p[name].str})\n`;
+      out += `    (pad "${num}" thru_hole ${num == 1 ? 'rect' : 'circle'} (at ${sx * x} ${y + dy} ${p.r}) (size ${p.pad_size} ${p.pad_size}) (drill ${p.pad_drill}) (layers "*.Cu" "*.Mask") ${p[name].str})\n`;
     }
 
     // Outline + USB marker (from Helios Edge.Cuts: x +-9.2, y -17.78 .. 15.55, r = 1)
     if (p.include_outline) {
       const w = (x1, y1, x2, y2, layer, width) =>
         `    (fp_line (start ${x1} ${y1}) (end ${x2} ${y2}) (stroke (width ${width}) (type solid)) (layer "${layer}"))\n`;
-      const L = -9.2, R = 9.2, T = -17.78, B = 15.55;
+      const L = -9.2, R = 9.2, T = -17.78 + dy, B = 15.55 + dy;
       out += w(L, T + 1, L, B - 1, silk, 0.15);
       out += w(R, T + 1, R, B - 1, silk, 0.15);
       out += w(L + 1, B, R - 1, B, silk, 0.15);
@@ -214,14 +224,14 @@ module.exports = {
         let tx, ty, rot;
         if (y > 13 && Math.abs(x) < 6) {
           // bottom row: label above the pad
-          tx = lx; ty = y - 2; rot = 90;
+          tx = lx; ty = y + dy - 2; rot = 90;
         } else {
           tx = lx + (x < 0 ? 1 : -1) * sx * 2.4;
-          ty = y; rot = 0;
+          ty = y + dy; rot = 0;
         }
         out += `    (fp_text user "${label_for(name)}" (at ${tx} ${ty} ${rot}) (layer "${silk}")\n      (effects (font (size 0.7 0.7) (thickness 0.1))${txt_mirror})\n    )\n`;
       }
-      out += `    (fp_text user "USB" (at 0 -15.3 ${p.r}) (layer "${silk}")\n      (effects (font (size 0.8 0.8) (thickness 0.12))${txt_mirror})\n    )\n`;
+      out += `    (fp_text user "USB" (at 0 ${-15.3 + dy} ${p.r}) (layer "${silk}")\n      (effects (font (size 0.8 0.8) (thickness 0.12))${txt_mirror})\n    )\n`;
     }
 
     // Optional 3D model
