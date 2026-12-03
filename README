@@ -1,0 +1,6 @@
+ergogen .
+
+# GH actions set $HOME to a weird location and we have to move Kicad settings there first
+docker run docker://soundmonster/kicad-automation-scripts:latest sh -c "mkdir -p $HOME/.config/kicad ; cp /root/.config/kicad/* $HOME/.config/kicad ; /usr/lib/python2.7/dist-packages/kicad-automation/pcbnew_automation/export_dsn.py output/pcbs/board.kicad_pcb output/pcbs/board.dsn"
+
+docker run docker://soundmonster/freerouting_cli:v0.1.0 sh -c "java -jar /opt/freerouting_cli.jar -de output/pcbs/board.dsn -do output/pcbs/board.ses

@@ -506,7 +506,7 @@ pcbs:
       zone_front:
         what: zone
         where:
-          ref: matrix_pinky_top
+          ref: mirror_matrix_pinky_top
           shift: [-1kx, 1.2ky]
         params:
           net: VCC
@@ -516,7 +516,7 @@ pcbs:
       zone_back:
         what: zone
         where:
-          ref: matrix_pinky_top
+          ref: mirror_matrix_pinky_top
           shift: [-1kx, 1.2ky]
         params:
           net: GND
@@ -525,11 +525,11 @@ pcbs:
           height: 6.5ky
       mounting:
         what: mounting_hole_plated
-        where: [[-/^mirror_.*/, mount]]
+        where: [[/^mirror_.*/, mount]]
         params.drill: mounting_spacer_diameter
       puck_mounting:
         what: mounting_hole_plated
-        where: [[-/^mirror_.*/, puck_hole]]
+        where: [[/^mirror_.*/, puck_hole]]
         params.drill: puck_hole_diam
 
   top_plate:
