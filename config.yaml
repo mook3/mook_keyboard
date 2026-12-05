@@ -1,7 +1,22 @@
 meta:
-  engine: 4.1.0
+  engine: 4.3.0
   version: 0.0.1
-  author: Henri Nurmi
+  author: Mark Peters
+
+# top plate should be 1.2mm (choc v1 schematic shows 1.3mm gap)
+# main pcb 1.6mm
+# spacer between pcb and top plate 0.9mm (distance from bottom of choc v1 clip to switch bottom)
+#   -may need to round down to 0.8mm if i use a pcb for this, based on available thicknesses
+# 
+
+templates:
+  _switch_cutouts_template: &switch_cutouts_template
+    what: rectangle
+    where: [switch]
+    asym: source
+    size: 13.9 # choc shematic shows 13.8, see 14.0 commonly recommended split the difference
+    bound: false
+
 units:
   $default_width: cx-1
   $default_height: cy-1
@@ -13,18 +28,20 @@ units:
   middle_stagger: 6.7
   index_stagger: -8.7
   inner_stagger: -3.5
-  mounting_spacer_diameter: 3.1
-  mounting_hole_diameter: 2.2
+  # splitkb says 2.3-2.8mm and recommends 2.5 (https://github.com/splitkb/tenting_puck)
+  m2_hole_diam: 2.3
   mounting_hole_case_inner_diameter: 3
   mounting_hole_case_outer_diameter: 5
+  # TODO need to use these puck variables for the case, i think
+  # I think case_bottom_thickness + case_screw_standoff_height needs to == puck_height?
   puck_diam: 41.1
   puck_hole_dist: 38.1
   puck_height: 6.6
   puck_post_height: 2.6
   puck_post_length: 2.4
-  # splitkb says 2.3-2.8mm and recommends 2.5 (https://github.com/splitkb/tenting_puck)
-  puck_hole_diam: 2.4
-  case_thickness: 1
+  case_bottom_thickness: 1
+  # i think this includes case_bottom_thickness, so subtract case_bottom_thickness to get how tall it goes above bottom of case?
+  # "case_bottom_thickness + case_screw_standoff_height + pcb_thickness" would make wall even with top of pcb?
   case_wall_height: 8
   case_wall_thickness: 2
   case_screw_standoff_height: 4
@@ -33,8 +50,8 @@ units:
   reset_h: 6
   trrs_w: 12 # footprint size, extra mm for circle end
   trrs_h: 6
-  mcu_w: 18.9
-  mcu_h: 33.83
+  mcu_w: 19 # rounded up from 18.9
+  mcu_h: 34 # rounded up from 33.83
 points:
   zones:
     matrix:
@@ -43,54 +60,37 @@ points:
         pinky:
           key.tags: {flip_left: $unset}
           rows:
-            bottom:
-              key_net: P1 
-            home:
-              key_net: P2
-            top:
-              key_net: P3
+            bottom: {key_net: P1}
+            home: {key_net: P2}
+            top: {key_net: P3}
         ring:
           key.stagger: ring_stagger
           rows:
-            bottom:
-              key_net: R1
-            home:
-              tags: {flip_right: $unset}
-              key_net: R2
-            top:
-              key_net: R3
+            bottom: {key_net: R1}
+            home: {key_net: R2, tags: {flip_right: $unset}}
+            top: {key_net: R3}
         middle:
           key.stagger: middle_stagger
           rows:
-            bottom:
-              key_net: M1
-            home:
-              key_net: M2
-            top:
-              tags: {flip_right: $unset}
-              key_net: M3
+            bottom: {key_net: M1}
+            home: {key_net: M2}
+            top: {key_net: M3, tags: {flip_right: $unset}}
         index:
           key.stagger: index_stagger
           rows:
-            bottom:
-              key_net: I1
-            home:
-              key_net: I2
-            top:
-              key_net: I3
+            bottom: {key_net: I1}
+            home: {key_net: I2}
+            top: {key_net: I3}
         inner:
           key.stagger: inner_stagger
           rows:
-            bottom:
-              key_net: X1
-            home:
-              key_net: X2
-            top:
-              tags: {flip_right: $unset}
-              key_net: X3
+            bottom: {key_net: X1}
+            home: {key_net: X2}
+            top: {key_net: X3, tags: {flip_right: $unset}}
       # Fix placement on KiCAD sheet.
       anchor:
         shift: [50, -100]
+
     thumbs:
       key.tags: {switch: true, thumb: true, flip_left: true, flip_right: true}
       anchor:
@@ -118,7 +118,7 @@ points:
             key_net: T3
       rows: {cluster:}
 
-    puck_left:
+    puck_left: &puck_hole
       key.tags: puck_hole
       anchor:
         ref: matrix_middle_home
@@ -132,26 +132,20 @@ points:
       columns: {x:}
       rows: {y:}
     puck_top:
-      key.tags: puck_hole
+      <<: *puck_hole
       anchor:
         ref: puck_center_x_y
         shift: [0, puck_hole_dist/2]
-      columns: {x:}
-      rows: {y:}
     puck_right:
-      key.tags: puck_hole
+      <<: *puck_hole
       anchor:
         ref: puck_center_x_y
         shift: [puck_hole_dist/2, 0]
-      columns: {x:}
-      rows: {y:}
     puck_bottom:
-      key.tags: puck_hole
+      <<: *puck_hole
       anchor:
         ref: puck_center_x_y
         shift: [0, -puck_hole_dist/2]
-      columns: {x:}
-      rows: {y:}
 
     reset:
       anchor:
@@ -174,12 +168,13 @@ points:
 
     mounting_left:
       key:
+        # temporarily hiding these since they hit hotswap pads
         tags: mount
         padding: 2ky
       anchor:
         ref: matrix_pinky_bottom
         shift: [kx/2, ky/2]
-      columns: { x1: }
+      columns: { x: }
       rows: { y1:, y2: }
     mounting_right:
       key:
@@ -188,7 +183,7 @@ points:
       anchor:
         ref: matrix_inner_bottom
         shift: [-kx/2, -ky/2]
-      columns: { x1: }
+      columns: { x: }
       rows: { y1:, y2: }
     mounting_thumb:
       key:
@@ -201,15 +196,12 @@ points:
   mirror:
     ref: mcu_x_y        # x-coordinate of the mirror axis (0 = centerline)
     distance: 50    # gap between the two halves
+
 outlines:
-  keys:
-    - what: rectangle
-      where: [switch]
-      size: [kx - .01, ky - .01]
   # Mounting holes
   _mounting_holes:
     - what: circle
-      radius: mounting_hole_diameter/2
+      radius: m2_hole_diam/2
       where: mount
   _case_mounting_holes:
     - what: circle
@@ -217,12 +209,8 @@ outlines:
       where: [[ -/^mirror_.*/, mount ]]
     - what: circle
       radius: mounting_hole_case_inner_diameter/2
-      where: mount
+      where: [[ -/^mirror_.*/, mount ]]
       operation: subtract
-  _puck_holes:
-    - what: circle
-      radius: puck_hole_diam/2
-      where: puck_hole
   _case_puck_hole:
     - what: circle
       radius: puck_diam/2
@@ -265,7 +253,7 @@ outlines:
           shift: [-kx/2, -ky/2]
     - what: outline
       name: board_left_poly
-      fillet: 0
+      fillet: 2
   _case_board_expanded:
     - what: outline
       name: board_left_poly
@@ -274,11 +262,10 @@ outlines:
     [_case_board_expanded, -board_left_poly]
   # Switch plate
   _switch_cutouts:
-    - what: rectangle
-      where: [switch]
-      asym: source
-      size: 14
-      bound: false
+    - *switch_cutouts_template
+  _spacer_cutouts:
+    - <<: *switch_cutouts_template
+      size: [14.7, 14.0] # choc v1 schematic shows 14.5 from clip edge to clip edge horizontally and 13.8 for body vertically, added .2 buffer
   _plate_cut_left_poly:
     - what: polygon
       points:
@@ -292,6 +279,9 @@ outlines:
           shift: [mcu_w/2, mcu_h/2]
   switch_plate:
     [board_left_poly, -_switch_cutouts, -_plate_cut_left_poly, -_mounting_holes]
+  spacer_plate:
+    [board_left_poly, -_spacer_cutouts, -_plate_cut_left_poly, -_mounting_holes]
+
 
   board_right_poly:
     - what: polygon
@@ -337,6 +327,10 @@ outlines:
     - what: rectangle
       where: [thumb]
       size: [kx, ky]
+  _debug_keys:
+    - what: rectangle
+      where: [switch]
+      size: [kx - .01, ky - .01]
   _debug_mcu:
     - what: rectangle
       size: [mcu_w, mcu_h]
@@ -349,10 +343,15 @@ outlines:
     - what: rectangle
       size: [trrs_w, trrs_h]
       where: trrs_x_y
+  _debug_puck_holes:
+    - what: circle
+      radius: m2_hole_diam/2
+      where: puck_hole
+
   debug:
     - name: board_left_poly
     - operation: stack
-      name: keys
+      name: _debug_keys
     - operation: stack
       name:  _debug_trrs
     - operation: stack
@@ -360,7 +359,7 @@ outlines:
     - operation: stack
       name:  _debug_reset
     - operation: stack
-      name: _puck_holes
+      name: _debug_puck_holes
     - operation: stack
       name: _mounting_holes
 
@@ -371,7 +370,6 @@ pcbs:
       main:
         outline: board_left_poly
     footprints:
-      # TODO !!!!!!!!!!!!!!!!!!!!!!!!!!!!!! I'm not sure I have stuff setup right for the MCU to be on top and switches on bottom
       switch: &choc_switch
         what: ceoloide/switch_choc_v1_v2
         where: [[-/^mirror_.*/, switch, -flip_left]]
@@ -379,8 +377,10 @@ pcbs:
         params:
           from: "{{key_net}}"
           to: GND
+          side: B
           hotswap: true
           choc_v2_support: false
+          include_corner_marks: true
           include_keycap: true
           keycap_width: kx
           keycap_height: ky
@@ -426,24 +426,26 @@ pcbs:
           SL: GND
           TP: VCC # claude says to use RAW with Helios MCU but idk
           R2: TRRS_DATA
-      reset:
-        what: ceoloide/reset_switch_tht_top
-        where:
-          ref: reset_x_y 
-          rotate: -90
+      #reset:
+      #  what: ceoloide/reset_switch_tht_top
+      #  where:
+      #    ref: reset_x_y 
+      #    rotate: -90
       ground_pour: &ground_pour
         what: ceoloide/utility_filled_zone
         params:
           net: GND
           side: F&B
-      mounting:
-        what: mounting_hole_plated
+      mounting: &mounting
+        what: mounting_hole_npth
         where: [[-/^mirror_.*/, mount]]
-        params.drill: mounting_spacer_diameter
-      puck_mounting:
-        what: mounting_hole_plated
+        params.hole_size: m2_hole_diam
+        params.hole_drill: m2_hole_diam
+      puck_mounting: &puck_mounting
+        what: mounting_hole_npth
         where: [[-/^mirror_.*/, puck_hole]]
-        params.drill: puck_hole_diam
+        params.hole_size: m2_hole_diam
+        params.hole_drill: m2_hole_diam
 
   right:
     template: kicad8
@@ -465,27 +467,24 @@ pcbs:
         params:
           reverse_mount: true
           # TODO these are copied from left, rework these
-          # image-left column, top to bottom
-          GP11: X3
-          GP29: I3
-          GP28: M3
-          GP27: X2
-          GP26: I2
-          GP22: M2
-          GP20: X1
-          GP23: I1
-          GP21: M1
-          # image-right column, top to bottom (crosses under the MCU)
-          GP10: R3
-          GP0:  P3
-          GP1:  R2
-          GP4:  P2
-          GP5:  R1
-          GP6:  P1
-          # bottom row, left to right in the image
+          # now suggested right-hand mappings from chatgpt
+          GP5:  I2
+          GP6:  M2
+          GP7:  X1
+          GP8:  I1
+          GP9:  M1
+          # Opposite column: R, P
+          GP11: R3
+          GP29: P3
+          GP28: R2
+          GP27: P2
+          GP26: R1
+          GP22: P1
+          # Thumb keys
           GP16: T1
           GP15: T2
           GP14: T3
+          # TRRS
           GP12: TRRS_DATA
       trrs:
         what: ceoloide/trrs_pj320a
@@ -501,13 +500,11 @@ pcbs:
           rotate: -90
       ground_pour: *ground_pour
       mounting:
-        what: mounting_hole_plated
+        <<: *mounting
         where: [[/^mirror_.*/, mount]]
-        params.drill: mounting_spacer_diameter
       puck_mounting:
-        what: mounting_hole_plated
+        <<: *puck_mounting
         where: [[/^mirror_.*/, puck_hole]]
-        params.drill: puck_hole_diam
 
   top_plate:
     template: kicad8
@@ -515,16 +512,21 @@ pcbs:
       main:
         outline: switch_plate
     footprints:
-      mounting:
-        what: mounting_hole_npth
-        where: [[-/^mirror_.*/, mount]]
-        params.hole_size: mounting_hole_diameter
-        params.hole_drill: mounting_hole_diameter
+      mounting: *mounting
+  # spacer between pcb and switch plate
+  spacer_plate:
+    template: kicad8
+    outlines:
+      main:
+        outline: spacer_plate
+    footprints:
+      mounting: *mounting
+
 cases:
     _bottom:
       - what: outline
         name: _case_board_expanded
-        extrude: case_thickness
+        extrude: case_bottom_thickness
     _wall:
       - what: outline
         name: _case_board_only_expanded
@@ -542,6 +544,6 @@ cases:
         name: _mounting_holes
       - what: outline
         name: _case_puck_hole
-        extrude: case_thickness
+        extrude: case_bottom_thickness
         operation: subtract
         
