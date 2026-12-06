@@ -38,6 +38,19 @@
 //      which point sits on the Ergogen reference point. 'outline' centers the
 //      18.4 x 33.33 mm board outline (pads then sit 0.155 mm off-center in y),
 //      'pads' centers the pad grid (y midpoint of the 13-pad columns) instead.
+//    reset_hole: default is false
+//      add an unplated hole over the Helios reset button (SW1, 1.9 x 2.8 mm SMD,
+//      front side of the Helios, 4.885 mm right of and 10.6 mm below the Helios
+//      pinout origin in datasheet view) so it can be pressed through the PCB
+//      when the MCU is mounted face down. Only useful with reverse_mount: true.
+//    reset_hole_diameter: default is 2.0
+//    reset_hole_x, reset_hole_y: default is 0, 0 (use the built-in Helios SW1 position)
+//      hole center offset from the footprint origin, in the footprint's final
+//      frame (after the `center` shift and the reverse_mount mirror, y pointing
+//      down the page like KiCad). Lets the config own the numbers, e.g.
+//      reset_hole_x: mcu_reset_dx, reset_hole_y: mcu_reset_dy, so a case cutout
+//      can use the same units. The built-in value for reverse_mount: true and
+//      center: outline is -4.885, 11.715. Units work here; arrays do not.
 //    pad_size: default is 1.7, pad_drill: default is 1.0
 //    GP0..GP16, GP20..GP23, GP26..GP29, RAW, GND, RST, VCC:
 //      nets for each pin. Use the same names as the Helios pinout. GP2/GP3
@@ -60,7 +73,7 @@
 //             reverse_mount: true
 //             GP2: P2
 //             ...
-
+ 
 module.exports = {
   params: {
     designator: 'MCU',
@@ -69,14 +82,18 @@ module.exports = {
     include_labels: true,
     include_outline: true,
     center: 'outline',
+    reset_hole: false,
+    reset_hole_diameter: 2.0,
+    reset_hole_x: 0,
+    reset_hole_y: 0,
     pad_size: 1.7,
     pad_drill: 1.0,
-
+ 
     mcu_3dmodel_filename: '',
     mcu_3dmodel_xyz_offset: [0, 0, 0],
     mcu_3dmodel_xyz_rotation: [0, 0, 0],
     mcu_3dmodel_xyz_scale: [1, 1, 1],
-
+ 
     // Left column, top to bottom (pads 1..13)
     GP10: { type: 'net', value: 'GP10' },
     GP0: { type: 'net', value: 'GP0' },
@@ -90,14 +107,14 @@ module.exports = {
     GP7: { type: 'net', value: 'GP7' },
     GP8: { type: 'net', value: 'GP8' },
     GP9: { type: 'net', value: 'GP9' },
-
+ 
     // Bottom row, left to right (pads 14..18)
     GP12: { type: 'net', value: 'GP12' },
     GP13: { type: 'net', value: 'GP13' },
     GP14: { type: 'net', value: 'GP14' },
     GP15: { type: 'net', value: 'GP15' },
     GP16: { type: 'net', value: 'GP16' },
-
+ 
     // Right column, bottom to top (pads 19..31)
     GP21: { type: 'net', value: 'GP21' },
     GP23: { type: 'net', value: 'GP23' },
@@ -111,7 +128,7 @@ module.exports = {
     RST: { type: 'net', value: 'RST' },
     RAW: { type: 'net', value: 'RAW' },
     GP11: { type: 'net', value: 'GP11' },
-
+ 
     GP10_label: '', GP0_label: '', GP1_label: '', GND_label: '',
     GP2_label: '', GP3_label: '', GP4_label: '', GP5_label: '',
     GP6_label: '', GP7_label: '', GP8_label: '', GP9_label: '',
@@ -132,7 +149,7 @@ module.exports = {
     const fab = `${p.side}.Fab`;
     const crtyd = `${p.side}.CrtYd`;
     const txt_mirror = p.side == 'B' ? ' (justify mirror)' : '';
-
+ 
     // [pad number, x, y, param name]. Coordinates are from the Helios footprint.
     const pads = [
       // Left column
@@ -170,7 +187,7 @@ module.exports = {
       [30, 7.62, -13.97, 'RAW'],
       [31, 7.62, -16.51, 'GP11'],
     ];
-
+ 
     // Both GND pads (4/5/29) share the GND param, so labels default to the net name.
     const label_for = (name) => {
       const override = p[`${name}_label`];
@@ -178,9 +195,9 @@ module.exports = {
       const net = p[name];
       return (net && net.name) ? net.name : name;
     };
-
+ 
     const xy = (x, y) => p.eaxy(sx * x, y);
-
+ 
     let out = `
   (footprint "ceoloide:mcu_elite_c_helios"
     (layer "${p.side}.Cu")
@@ -193,12 +210,25 @@ module.exports = {
     )
     (attr through_hole)
 `;
-
+ 
     // Pads
     for (const [num, x, y, name] of pads) {
       out += `    (pad "${num}" thru_hole ${num == 1 ? 'rect' : 'circle'} (at ${sx * x} ${y + dy} ${p.r}) (size ${p.pad_size} ${p.pad_size}) (drill ${p.pad_drill}) (layers "*.Cu" "*.Mask") ${p[name].str})\n`;
     }
-
+ 
+    // Unplated access hole over the Helios reset button (SW1)
+    if (p.reset_hole) {
+      const custom = p.reset_hole_x != 0 || p.reset_hole_y != 0;
+      const rx = custom ? p.reset_hole_x : sx * 4.885;
+      const ry = custom ? p.reset_hole_y : 10.6 + dy;
+      const d = p.reset_hole_diameter;
+      out += `    (pad "" np_thru_hole circle (at ${rx} ${ry} ${p.r}) (size ${d} ${d}) (drill ${d}) (layers "F&B.Cu" "*.Mask"))\n`;
+      out += `    (fp_circle (center ${rx} ${ry}) (end ${rx + d / 2 + 0.3} ${ry}) (stroke (width 0.12) (type solid)) (fill none) (layer "${silk}"))\n`;
+      if (p.include_labels) {
+        out += `    (fp_text user "BTN" (at ${rx} ${ry - d / 2 - 1} ${p.r}) (layer "${silk}")\n      (effects (font (size 0.7 0.7) (thickness 0.1))${txt_mirror})\n    )\n`;
+      }
+    }
+ 
     // Outline + USB marker (from Helios Edge.Cuts: x +-9.2, y -17.78 .. 15.55, r = 1)
     if (p.include_outline) {
       const w = (x1, y1, x2, y2, layer, width) =>
@@ -215,7 +245,7 @@ module.exports = {
       // Fab outline
       out += `    (fp_rect (start ${L} ${T}) (end ${R} ${B}) (stroke (width 0.1) (type solid)) (fill none) (layer "${fab}"))\n`;
     }
-
+ 
     // Labels
     if (p.include_labels) {
       for (const [num, x, y, name] of pads) {
@@ -233,7 +263,7 @@ module.exports = {
       }
       out += `    (fp_text user "USB" (at 0 ${-15.3 + dy} ${p.r}) (layer "${silk}")\n      (effects (font (size 0.8 0.8) (thickness 0.12))${txt_mirror})\n    )\n`;
     }
-
+ 
     // Optional 3D model
     if (p.mcu_3dmodel_filename) {
       const o = p.mcu_3dmodel_xyz_offset, r = p.mcu_3dmodel_xyz_rotation, s = p.mcu_3dmodel_xyz_scale;
@@ -243,8 +273,9 @@ module.exports = {
       (rotate (xyz ${r[0]} ${r[1]} ${r[2]}))
     )\n`;
     }
-
+ 
     out += '  )\n';
     return out;
   },
 };
+ 

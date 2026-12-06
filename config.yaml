@@ -30,22 +30,34 @@ units:
   inner_stagger: -3.5
   # splitkb says 2.3-2.8mm and recommends 2.5 (https://github.com/splitkb/tenting_puck)
   m2_hole_diam: 2.3
-  mounting_hole_case_inner_diameter: 3
-  mounting_hole_case_outer_diameter: 5
+  m16_hole_diam: 1.8
+  m2_head_size: 3.5 # i made up this number, check it
+
+  # https://cnckitchenus.store/products/heat-set-insert-m2-x-3-100-pieces
+  # use these tips: https://cnckitchenus.store/products/soldering-tips-set-adapter-compatible-with-900m-t18-e-g-hakko
+  mounting_hole_case_inner_diameter: 3.2
+  mounting_hole_case_outer_diameter: 5.8 # 3.2 + (1.3 * 2)
+  case_screw_standoff_height: 4
   # TODO need to use these puck variables for the case, i think
-  # I think case_bottom_thickness + case_screw_standoff_height needs to == puck_height?
   puck_diam: 41.1
   puck_hole_dist: 38.1
   puck_height: 6.6
+  # not sure where these numbers came from, sounds like post is 3x3 square that is 2.4mm tall (clearance value) from github
   puck_post_height: 2.6
   puck_post_length: 2.4
-  case_bottom_thickness: 1
+  case_bottom_thickness: puck_height - case_screw_standoff_height
   # i think this includes case_bottom_thickness, so subtract case_bottom_thickness to get how tall it goes above bottom of case?
   # "case_bottom_thickness + case_screw_standoff_height + pcb_thickness" would make wall even with top of pcb?
   case_wall_height: 8
   case_wall_thickness: 2
-  case_screw_standoff_height: 4
-  
+
+  # Helios reset button (SW1): centre offset from the MCU point, in the MCU
+  # footprint's frame (y positive = down the page, as in KiCad). Used by the
+  # footprint's reset_hole and by the case cutout below.
+  mcu_reset_dx: -4.885
+  mcu_reset_dy: 11.715
+  reset_hole_diameter: 2
+
   reset_w: 3.5
   reset_h: 6
   trrs_w: 12 # footprint size, extra mm for circle end
@@ -55,7 +67,7 @@ units:
 points:
   zones:
     matrix:
-      key.tags: {switch: true, flip_left: true, flip_right: true}
+      key.tags: {switch, flip_left, flip_right}
       columns:
         pinky:
           key.tags: {flip_left: $unset}
@@ -72,7 +84,7 @@ points:
         middle:
           key.stagger: middle_stagger
           rows:
-            bottom: {key_net: M1}
+            bottom: {key_net: M1, tags: {flip_right: $unset}}
             home: {key_net: M2}
             top: {key_net: M3, tags: {flip_right: $unset}}
         index:
@@ -92,7 +104,7 @@ points:
         shift: [50, -100]
 
     thumbs:
-      key.tags: {switch: true, thumb: true, flip_left: true, flip_right: true}
+      key.tags: {switch, thumb, flip_left, flip_right}
       anchor:
         ref:
           ref: matrix_inner_bottom
@@ -118,17 +130,17 @@ points:
             key_net: T3
       rows: {cluster:}
 
-    puck_left: &puck_hole
+    puck_right: &puck_hole
       key.tags: puck_hole
       anchor:
-        ref: matrix_middle_home
-        shift: [-kx/2 - 1, -7]
+        ref: matrix_inner_home
+        shift: [-kx/2 + 1, ky/2]
       columns: {x:}
       rows: {y:}
     puck_center:
       anchor:
-        ref: puck_left_x_y
-        shift: [puck_hole_dist/2, 0]
+        ref: puck_right_x_y
+        shift: [-puck_hole_dist/2, 0]
       columns: {x:}
       rows: {y:}
     puck_top:
@@ -136,16 +148,18 @@ points:
       anchor:
         ref: puck_center_x_y
         shift: [0, puck_hole_dist/2]
-    puck_right:
-      <<: *puck_hole
-      anchor:
-        ref: puck_center_x_y
-        shift: [puck_hole_dist/2, 0]
     puck_bottom:
       <<: *puck_hole
       anchor:
         ref: puck_center_x_y
         shift: [0, -puck_hole_dist/2]
+    puck_left:
+      <<: *puck_hole
+      # disable this screw
+      key.tags:
+      anchor:
+        ref: puck_center_x_y
+        shift: [-puck_hole_dist/2, 0]
 
     reset:
       anchor:
@@ -155,8 +169,8 @@ points:
       rows: {y:}
     trrs:
       anchor:
-        ref:  reset_x_y
-        shift: [reset_w/2 + .5 + trrs_w/2, 0]
+        ref:  matrix_inner_bottom
+        shift: [kx/2 + mcu_w - trrs_w/2 - 2, -ky/2 - 4 + reset_h/2]
       columns: {x:}
       rows: {y:}
     mcu:
@@ -166,33 +180,35 @@ points:
       columns: {x:}
       rows: {y:}
 
-    mounting_left:
+    mcu_reset_hole:
+      key.asym: source
+      anchor:
+        ref: mcu_x_y
+        shift: [mcu_reset_dx, -mcu_reset_dy]
+      columns: {x:}
+      rows: {y:}
+
+    mounting_bottom_left: &mount
       key:
-        # temporarily hiding these since they hit hotswap pads
         tags: mount
-        padding: 2ky
       anchor:
         ref: matrix_pinky_bottom
-        shift: [kx/2, ky/2]
-      columns: { x: }
-      rows: { y1:, y2: }
-    mounting_right:
-      key:
-        tags: mount
-        padding: 3ky
-      anchor:
-        ref: matrix_inner_bottom
-        shift: [-kx/2, -ky/2]
-      columns: { x: }
-      rows: { y1:, y2: }
-    mounting_thumb:
-      key:
-        tags: mount
-      anchor:
-        ref: thumbs_outer_cluster
-        shift: [-kx/2 - 1, ky/2]
+        shift: [kx/2 + (m2_head_size/2), 0]
       columns: { x: }
       rows: { y: }
+    mounting_top_left:
+      <<: *mount
+      anchor: {ref: matrix_pinky_top, shift: [5, ky/2 + (m2_head_size/2)]}
+    mounting_bottom_right:
+      <<: *mount
+      anchor: {ref: thumbs_inner_cluster, shift: [-kx/2 - (m2_head_size/2), ky/2 - 1]}
+    mounting_top_right:
+      <<: *mount
+      anchor: {ref: matrix_index_top, shift: [-2, ky/2 + (m2_head_size/2)]}
+    mounting_thumb:
+      <<: *mount
+      anchor: {ref: thumbs_outer_cluster, shift: [-6, ky/2 + (m2_head_size/2)]}
+
   mirror:
     ref: mcu_x_y        # x-coordinate of the mirror axis (0 = centerline)
     distance: 50    # gap between the two halves
@@ -215,6 +231,10 @@ outlines:
     - what: circle
       radius: puck_diam/2
       where: puck_center_x_y
+  _case_reset_hole:
+    - what: circle
+      radius: reset_hole_diameter/2
+      where: mcu_reset_hole_x_y
   # Board outlines
   board_left_poly:
     - what: polygon
@@ -266,6 +286,11 @@ outlines:
   _spacer_cutouts:
     - <<: *switch_cutouts_template
       size: [14.7, 14.0] # choc v1 schematic shows 14.5 from clip edge to clip edge horizontally and 13.8 for body vertically, added .2 buffer
+  _spacer_puck_screw_cutouts:
+    - what: circle
+      where: puck_hole
+      radius: m2_head_size/2 # choc shematic shows 13.8, see 14.0 commonly recommended split the difference
+
   _plate_cut_left_poly:
     - what: polygon
       points:
@@ -280,7 +305,7 @@ outlines:
   switch_plate:
     [board_left_poly, -_switch_cutouts, -_plate_cut_left_poly, -_mounting_holes]
   spacer_plate:
-    [board_left_poly, -_spacer_cutouts, -_plate_cut_left_poly, -_mounting_holes]
+    [board_left_poly, -_spacer_cutouts, -_spacer_puck_screw_cutouts, -_plate_cut_left_poly, -_mounting_holes]
 
 
   board_right_poly:
@@ -394,6 +419,10 @@ pcbs:
           ref: mcu_x_y
         params:
           reverse_mount: true
+          reset_hole: true
+          reset_hole_diameter: reset_hole_diameter
+          reset_hole_x: mcu_reset_dx
+          reset_hole_y: mcu_reset_dy
           # image-left column, top to bottom
           GP11: X3
           GP29: I3
@@ -546,4 +575,9 @@ cases:
         name: _case_puck_hole
         extrude: case_bottom_thickness
         operation: subtract
+      - what: outline
+        name: _case_reset_hole
+        extrude: case_bottom_thickness
+        operation: subtract
         
+
