@@ -3,34 +3,53 @@ meta:
   version: 0.0.1
   author: Mark Peters
 
-# top plate should be 1.2mm (choc v1 schematic shows 1.3mm gap)
-# main pcb 1.6mm
-# spacer between pcb and top plate 0.9mm (distance from bottom of choc v1 clip to switch bottom)
-#   -may need to round down to 0.8mm if i use a pcb for this, based on available thicknesses
-# 
+# TODO:
+# Improve routing
+# Maybe add tolerances (e.g. right now case is exact size as pcb i think)
+# Maybe have outline skip index top key
+# Make space in case for TRRS and USB connections
+# Does spacer plate work with holes for 
+# Check key layout for my fingers, maybe add splay?
+
+# To check that things work:
+# - Set m2_hole_diam to m2_head_size
+#   - Check that puck holes don't hit switch bodies
+#   - Check that mounting holes don't hit keycap outlines
+# - Set m2_hole_diam to mounting_hole_case_outer_diameter
+#   - Check that mounting holes don't hit hotswap sockets
 
 templates:
   _switch_cutouts_template: &switch_cutouts_template
     what: rectangle
-    where: [switch]
+    where: [[-/^mirror_.*/, switch]]
     asym: source
-    size: 13.9 # choc shematic shows 13.8, see 14.0 commonly recommended split the difference
+    size: 13.9 # choc shematic shows 13.8, see 14.0 commonly recommended, split the difference
     bound: false
 
-units:
+units: 
+  pcb_thickness: 1.6
+  # (distance from bottom of choc v1 clip to switch bottom in schematic)
+  #   - may need to round down to 0.8mm if i use a pcb for this, based on available thicknesses,
+  #     but i think 0.9 should be used in calculations regardless since that's how high switch plate will be above pcb
+  spacer_plate_thickness: 0.9
+  # choc v1 schematic shows 1.3mm gap but this gives some wiggle room
+  switch_plate_thickness: 1.2
+
   $default_width: cx-1
   $default_height: cy-1
   $default_spread: cx
   $default_padding: cy
-  kx: cx
-  ky: cy
-  ring_stagger: 13
+  kx: cx #18
+  ky: cy #17
+  ring_stagger: 15
   middle_stagger: 6.7
-  index_stagger: -8.7
+  index_stagger: -11
   inner_stagger: -3.5
+  pinky_splay: 4
+  ring_splay: 2
   # splitkb says 2.3-2.8mm and recommends 2.5 (https://github.com/splitkb/tenting_puck)
-  m2_hole_diam: 2.3
-  m16_hole_diam: 1.8
+  # splitkb also says to use 4mm M2 screws (with 1.6mm pcb)
+  m2_hole_diam: 2.3 #2.3
   m2_head_size: 3.5 # i made up this number, check it
 
   # https://cnckitchenus.store/products/heat-set-insert-m2-x-3-100-pieces
@@ -46,9 +65,8 @@ units:
   puck_post_height: 2.6
   puck_post_length: 2.4
   case_bottom_thickness: puck_height - case_screw_standoff_height
-  # i think this includes case_bottom_thickness, so subtract case_bottom_thickness to get how tall it goes above bottom of case?
-  # "case_bottom_thickness + case_screw_standoff_height + pcb_thickness" would make wall even with top of pcb?
-  case_wall_height: 8
+  # this should make wall even with top of switch plate
+  case_wall_height: puck_height + pcb_thickness + spacer_plate_thickness + switch_plate_thickness
   case_wall_thickness: 2
 
   # Helios reset button (SW1): centre offset from the MCU point, in the MCU
@@ -67,6 +85,7 @@ units:
 points:
   zones:
     matrix:
+      rotate: pinky_splay + ring_splay
       key.tags: {switch, flip_left, flip_right}
       columns:
         pinky:
@@ -76,13 +95,19 @@ points:
             home: {key_net: P2}
             top: {key_net: P3}
         ring:
-          key.stagger: ring_stagger
+          key:
+            stagger: ring_stagger
+            splay: -pinky_splay
+            origin: [-0.5 kx, -0.5 ky]
           rows:
             bottom: {key_net: R1}
             home: {key_net: R2, tags: {flip_right: $unset}}
             top: {key_net: R3}
         middle:
-          key.stagger: middle_stagger
+          key:
+            stagger: middle_stagger
+            splay: -ring_splay
+            origin: [-0.5 kx, -0.5 ky]
           rows:
             bottom: {key_net: M1, tags: {flip_right: $unset}}
             home: {key_net: M2}
@@ -101,7 +126,7 @@ points:
             top: {key_net: X3, tags: {flip_right: $unset}}
       # Fix placement on KiCAD sheet.
       anchor:
-        shift: [50, -100]
+        shift: [20, -85]
 
     thumbs:
       key.tags: {switch, thumb, flip_left, flip_right}
@@ -145,21 +170,15 @@ points:
       rows: {y:}
     puck_top:
       <<: *puck_hole
-      anchor:
-        ref: puck_center_x_y
-        shift: [0, puck_hole_dist/2]
+      anchor: {ref: puck_center_x_y, shift: [0, puck_hole_dist/2]}
     puck_bottom:
       <<: *puck_hole
-      anchor:
-        ref: puck_center_x_y
-        shift: [0, -puck_hole_dist/2]
+      anchor: {ref: puck_center_x_y, shift: [0, -puck_hole_dist/2]}
     puck_left:
       <<: *puck_hole
-      # disable this screw
+      # disable this screw since it collides with stuff
       key.tags:
-      anchor:
-        ref: puck_center_x_y
-        shift: [-puck_hole_dist/2, 0]
+      anchor: {ref: puck_center_x_y, shift: [-puck_hole_dist/2, 0]}
 
     reset:
       anchor:
@@ -209,16 +228,20 @@ points:
       <<: *mount
       anchor: {ref: thumbs_outer_cluster, shift: [-6, ky/2 + (m2_head_size/2)]}
 
+  #mirror:
+  #  ref: thumbs_outer_cluster # x-coordinate of the mirror axis (0 = centerline)
+  #  shift: [kx/2, ky/2]
+  #  distance: 1 # gap between the two halves
   mirror:
-    ref: mcu_x_y        # x-coordinate of the mirror axis (0 = centerline)
-    distance: 50    # gap between the two halves
+    ref: matrix_index_home # x-coordinate of the mirror axis (0 = centerline)
+    distance: 0 # gap between the two halves
 
 outlines:
   # Mounting holes
   _mounting_holes:
     - what: circle
       radius: m2_hole_diam/2
-      where: mount
+      where: [[ -/^mirror_.*/, mount ]]
   _case_mounting_holes:
     - what: circle
       radius: mounting_hole_case_outer_diameter/2
@@ -283,13 +306,16 @@ outlines:
   # Switch plate
   _switch_cutouts:
     - *switch_cutouts_template
+  _test_switch_body_cutouts:
+    - <<: *switch_cutouts_template
+      size: [14.5, 13.8] # choc v1 schematic shows 14.5 from clip edge to clip edge horizontally and 13.8 for body vertically, added .2 buffer
   _spacer_cutouts:
     - <<: *switch_cutouts_template
       size: [14.7, 14.0] # choc v1 schematic shows 14.5 from clip edge to clip edge horizontally and 13.8 for body vertically, added .2 buffer
   _spacer_puck_screw_cutouts:
     - what: circle
       where: puck_hole
-      radius: m2_head_size/2 # choc shematic shows 13.8, see 14.0 commonly recommended split the difference
+      radius: m2_head_size/2
 
   _plate_cut_left_poly:
     - what: polygon
@@ -352,10 +378,10 @@ outlines:
     - what: rectangle
       where: [thumb]
       size: [kx, ky]
-  _debug_keys:
+  debug_keys:
     - what: rectangle
       where: [switch]
-      size: [kx - .01, ky - .01]
+      size: [kx - .5, ky - .5]
   _debug_mcu:
     - what: rectangle
       size: [mcu_w, mcu_h]
@@ -376,7 +402,7 @@ outlines:
   debug:
     - name: board_left_poly
     - operation: stack
-      name: _debug_keys
+      name: debug_keys
     - operation: stack
       name:  _debug_trrs
     - operation: stack
@@ -390,7 +416,7 @@ outlines:
 
 pcbs:
   left:
-    template: kicad8
+    template: my_kicad8
     outlines:
       main:
         outline: board_left_poly
@@ -445,13 +471,13 @@ pcbs:
           GP15: T2
           GP14: T3
           GP12: TRRS_DATA
-      trrs:
+      trrs: &trrs
         what: ceoloide/trrs_pj320a
-        where:
+        where: &trrs_where
           ref: trrs_x_y
           shift: [trrs_w/2, 0]
           rotate: -90
-        params: &trrs_params
+        params:
           SL: GND
           TP: VCC # claude says to use RAW with Helios MCU but idk
           R2: TRRS_DATA
@@ -477,7 +503,7 @@ pcbs:
         params.hole_drill: m2_hole_diam
 
   right:
-    template: kicad8
+    template: my_kicad8
     outlines:
       main:
         outline: board_right_poly
@@ -516,12 +542,10 @@ pcbs:
           # TRRS
           GP12: TRRS_DATA
       trrs:
-        what: ceoloide/trrs_pj320a
+        <<: *trrs
         where:
+          <<: *trrs_where
           ref: mirror_trrs_x_y
-          shift: [trrs_w/2, 0]
-          rotate: -90
-        params: *trrs_params
       reset:
         what: ceoloide/reset_switch_tht_top
         where:
