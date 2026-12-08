@@ -51,7 +51,7 @@ module.exports = {
     (thickness 1.6)
     (legacy_teardrops no)
   )
-  (paper 150 160)
+  (paper 165 160)
   (title_block
     (title "${params.name}")
     (date "${date_text}")
