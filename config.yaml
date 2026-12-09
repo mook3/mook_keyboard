@@ -43,10 +43,10 @@ units:
   ky: cy #17
   ring_stagger: 15
   middle_stagger: 6.7
-  index_stagger: -11
+  index_stagger: -11.5
   inner_stagger: -3.5
   pinky_splay: 4
-  ring_splay: 2
+  ring_splay: 3
   # splitkb says 2.3-2.8mm and recommends 2.5 (https://github.com/splitkb/tenting_puck)
   # splitkb also says to use 4mm M2 screws (with 1.6mm pcb)
   m2_hole_diam: 2.3 #2.3
@@ -189,13 +189,17 @@ points:
     trrs:
       anchor:
         ref:  matrix_inner_bottom
-        shift: [kx/2 + mcu_w - trrs_w/2 - 2, -ky/2 - 4 + reset_h/2]
+        shift: [kx/2 + mcu_w - trrs_w/2 - 2, -ky/2 - 4 + trrs_h/2]
       columns: {x:}
       rows: {y:}
     mcu:
       anchor:
-        ref: reset_x_y
-        shift: [-reset_w/2 + mcu_w / 2, reset_h / 2 + mcu_h/2 + .5]
+        - ref: matrix_inner_bottom
+          shift: [kx/2 + mcu_w/2, 0]
+          affect: x
+        - ref: trrs_x_y
+          shift: [0, trrs_h/2 + .5 + mcu_h/2]
+          affect: y
       columns: {x:}
       rows: {y:}
 
