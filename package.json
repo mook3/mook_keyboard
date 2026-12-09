@@ -1,9 +1,0 @@
-{
-  "scripts": {
-    "gen": "ergogen -d ."
-  },
-  "dependencies": {
-    "docker": "^1.0.0",
-    "ergogen": "github:ergogen/ergogen#v4.1.0"
-  }
-}
