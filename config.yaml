@@ -496,15 +496,13 @@ pcbs:
           net: GND
           side: F&B
       mounting: &mounting
-        what: mounting_hole_npth
+        what: ceoloide/mounting_hole_npth
         where: [[-/^mirror_.*/, mount]]
         params.hole_size: m2_hole_diam
         params.hole_drill: m2_hole_diam
       puck_mounting: &puck_mounting
-        what: mounting_hole_npth
+        <<: *mounting
         where: [[-/^mirror_.*/, puck_hole]]
-        params.hole_size: m2_hole_diam
-        params.hole_drill: m2_hole_diam
 
   right:
     template: my_kicad8
@@ -607,5 +605,4 @@ cases:
         name: _case_reset_hole
         extrude: case_bottom_thickness
         operation: subtract
-        
 
