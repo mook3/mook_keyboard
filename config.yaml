@@ -10,6 +10,8 @@ meta:
 # Make space in case for TRRS and USB connections
 # Does spacer plate work with holes for 
 # Check key layout for my fingers, maybe add splay?
+# Add reset button on bottom under MCU
+# TODO check increased spread/padding and don't apply it to thumbs
 
 # To check that things work:
 # - Set m2_hole_diam to m2_head_size
@@ -37,16 +39,16 @@ units:
 
   $default_width: cx-1
   $default_height: cy-1
-  $default_spread: cx
-  $default_padding: cy
+  $default_spread: cx + .5
+  $default_padding: cy + .5
   kx: cx #18
   ky: cy #17
   ring_stagger: 15
   middle_stagger: 6.7
-  index_stagger: -11.5
+  index_stagger: -10.7
   inner_stagger: -3.5
-  pinky_splay: 4
-  ring_splay: 3
+  pinky_splay: 3.5
+  ring_splay: 2.5
   # splitkb says 2.3-2.8mm and recommends 2.5 (https://github.com/splitkb/tenting_puck)
   # splitkb also says to use 4mm M2 screws (with 1.6mm pcb)
   m2_hole_diam: 2.3 #2.3
@@ -135,7 +137,7 @@ points:
           ref: matrix_inner_bottom
           shift: [-kx/2, -ky/2]
           rotate: -10
-        shift: [-2, -ky/2]
+        shift: [0, -ky/2]
       columns:
         inner:
           key:
@@ -238,7 +240,7 @@ points:
   #  distance: 1 # gap between the two halves
   mirror:
     ref: matrix_index_home # x-coordinate of the mirror axis (0 = centerline)
-    distance: 0 # gap between the two halves
+    distance: 120 # gap between the two halves
 
 outlines:
   # Mounting holes
